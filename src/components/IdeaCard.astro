@@ -1,0 +1,179 @@
+---
+import { Image } from 'astro:assets';
+import Icon from './Icon.astro';
+import { getUI } from '../i18n/ui';
+import { DEFAULT_LANG } from '../i18n/languages';
+
+interface Props {
+  ideaSlug: string;
+  lang?: string;
+  category: string;
+  title: string;
+  summary: string;
+  href: string;
+  cover?: any;
+  icon?: string;
+  tags?: string[];
+  showCategory?: boolean;
+}
+
+const {
+  ideaSlug,
+  lang = DEFAULT_LANG,
+  category,
+  title,
+  summary,
+  href,
+  cover,
+  icon = 'sprout',
+  tags = [],
+  showCategory = true,
+} = Astro.props;
+
+const ui = getUI(lang);
+---
+
+<article class="idea-card" data-idea-slug={ideaSlug} data-category={category}>
+  <a href={href} class="idea-cover-link">
+    {cover ? (
+      <Image src={cover} alt={title} class="idea-cover-img" width={600} height={360} />
+    ) : (
+      <div class="idea-icon-stage">
+        <Icon name={icon} group="ui" size={44} />
+      </div>
+    )}
+  </a>
+
+  <div class="idea-body">
+    {(showCategory || tags[0]) && (
+      <div class="idea-top-meta">
+        {showCategory && <span class="idea-category">{category}</span>}
+        {tags[0] && <span class="idea-tag">{tags[0]}</span>}
+      </div>
+    )}
+
+    <h3 class="idea-title">
+      <a href={href}>{title}</a>
+    </h3>
+
+    <p class="idea-summary">{summary}</p>
+
+    <div class="idea-metrics">
+      <span class="metric" title={ui.viewsLabel}>
+        <Icon name="eye" group="ui" size={15} />
+        <span data-view-counter={ideaSlug}>0</span>
+        <span>{ui.viewsLabel}</span>
+      </span>
+    </div>
+  </div>
+</article>
+
+<style>
+  .idea-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+  }
+
+  .idea-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow);
+    border-color: var(--primary);
+  }
+
+  .idea-cover-link {
+    display: block;
+    height: 175px;
+    background: var(--surface2);
+    overflow: hidden;
+  }
+
+  .idea-cover-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .idea-icon-stage {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, var(--accent-soft), var(--surface2));
+    color: var(--primary2);
+  }
+
+  .idea-body {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .idea-top-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 0.78rem;
+  }
+
+  .idea-category {
+    color: var(--primary2);
+    font-weight: 800;
+  }
+
+  .idea-tag {
+    color: var(--muted);
+    background: var(--surface2);
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+  }
+
+  .idea-title {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+    font-weight: 800;
+    line-height: 1.45;
+  }
+
+  .idea-title a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .idea-title a:hover {
+    color: var(--primary2);
+  }
+
+  .idea-summary {
+    margin: 0 0 16px;
+    color: var(--muted);
+    font-size: 0.88rem;
+    line-height: 1.75;
+    flex: 1;
+  }
+
+  .idea-metrics {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+
+  .metric {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+</style>

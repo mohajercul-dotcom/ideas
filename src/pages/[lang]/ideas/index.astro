@@ -1,0 +1,545 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Header from '../../../components/Header.astro';
+import IdeaCard from '../../../components/IdeaCard.astro';
+import Icon from '../../../components/Icon.astro';
+import { SUPPORTED_LANGS } from '../../../i18n/languages';
+import { getUI } from '../../../i18n/ui';
+import { getIdeaCategories, getIdeaCategorySlug } from '../../../lib/idea-categories';
+import { assertLocaleContentCoverage } from '../../../lib/localization-validation';
+
+export async function getStaticPaths() {
+  const [ideas, categories] = await Promise.all([
+    getCollection('ideas'),
+    getCollection('categories'),
+  ]);
+  assertLocaleContentCoverage(categories, ideas);
+  return SUPPORTED_LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params;
+const ui = getUI(lang);
+
+const [ideas, categoryDefinitions] = await Promise.all([
+  getCollection('ideas', (entry) => entry.data.lang === lang),
+  getCollection('categories', (entry) => entry.data.lang === lang),
+]);
+ideas.sort((a, b) => b.data.publishDate.getTime() - a.data.publishDate.getTime());
+
+const categories = getIdeaCategories(ideas, lang, categoryDefinitions);
+const filtersByName = new Map<string, Set<string>>();
+
+function addCategoryFilter(label: string, category: string): void {
+  const filter = label.trim();
+  if (!filter) return;
+
+  const filterCategories = filtersByName.get(filter) ?? new Set<string>();
+  filterCategories.add(category);
+  filtersByName.set(filter, filterCategories);
+}
+
+for (const category of categoryDefinitions) {
+  for (const filter of category.data.filters) {
+    addCategoryFilter(filter, category.data.title);
+  }
+}
+
+for (const idea of ideas) {
+  const filters = [idea.data.topic, ...idea.data.filters].filter(
+    (filter): filter is string => Boolean(filter?.trim())
+  );
+
+  for (const filter of new Set(filters)) {
+    addCategoryFilter(filter, idea.data.category);
+  }
+}
+
+const topicFilters = Array.from(filtersByName, ([label, filterCategories]) => ({
+  label,
+  categories: Array.from(filterCategories),
+})).sort((a, b) => a.label.localeCompare(b.label, lang));
+
+function getIdeaRouteSlug(entryId: string): string {
+  const parts = entryId.replace(/\.md$/, '').split('/');
+  return parts[parts.length - 1] ?? entryId;
+}
+---
+
+<BaseLayout title={ui.navIdeas} lang={lang} currentPath={`/${lang}/ideas/`}>
+  <Header lang={lang} currentPath={`/${lang}/ideas/`} />
+
+  <main class="ideas-page" data-page-key={`ideas:${lang}`} data-content-type="page" data-lang={lang}>
+    <div class="page-head">
+      <h1>{ui.categoriesTitle}</h1>
+      <p>{ui.heroSubtitle}</p>
+    </div>
+
+    <!-- بخش دسته‌بندی‌ها -->
+    <section class="category-bar" aria-label={ui.categoriesTitle}>
+      <button type="button" class="cat-pill active" data-category="all">
+        <Icon name="all" group="categories" size={18} />
+        <span>{ui.allCategories}</span>
+      </button>
+
+      {categories.map((category) => (
+        category.slug ? (
+          <a
+            class="cat-pill"
+            href={`/${lang}/ideas/${encodeURIComponent(category.slug)}/`}
+            data-category={category.title}
+          >
+            <Icon name={category.icon} group="categories" size={18} />
+            <span>{category.title}</span>
+          </a>
+        ) : (
+          <button type="button" class="cat-pill" data-category={category.title}>
+            <Icon name={category.icon} group="categories" size={18} />
+            <span>{category.title}</span>
+          </button>
+        )
+      ))}
+    </section>
+
+    {topicFilters.length > 0 && (
+      <div class="topic-filter-shell" data-filter-scroller>
+        <button
+          type="button"
+          class="filter-scroll-arrow"
+          data-scroll-edge="start"
+          aria-label={ui.scrollFiltersToStart}
+        >
+          <span aria-hidden="true"></span>
+        </button>
+        <div class="topic-filter-viewport" data-filter-viewport>
+          <nav class="topic-filter-bar" aria-label={ui.categoriesTitle}>
+            <button
+              type="button"
+              class="filter-chip topic-filter-option active"
+              data-topic-filter=""
+              aria-pressed="true"
+            >
+              {ui.filterAll}
+            </button>
+            {topicFilters.map((filter) => (
+              <button
+                type="button"
+                class="filter-chip topic-filter-option"
+                data-topic-filter={filter.label}
+                data-categories={JSON.stringify(filter.categories)}
+                aria-pressed="false"
+              >
+                {filter.label}
+              </button>
+            ))}
+          </nav>
+        </div>
+        <button
+          type="button"
+          class="filter-scroll-arrow"
+          data-scroll-edge="end"
+          aria-label={ui.scrollFiltersToEnd}
+        >
+          <span aria-hidden="true"></span>
+        </button>
+      </div>
+    )}
+
+    <!-- بخش فیلتر تازه‌ترین و جستجو -->
+    <section class="filter-bar">
+      <div class="filter-buttons" role="group" aria-label={ui.filterGroupLabel}>
+        <button type="button" class="filter-chip" id="newestFilterBtn" aria-pressed="false">
+          {ui.filterNew}
+        </button>
+      </div>
+
+      <div class="filter-search">
+        <Icon name="search" group="ui" size={16} />
+        <input type="search" id="ideasSearchInput" placeholder={ui.searchPlaceholder} />
+      </div>
+    </section>
+
+    <div class="ideas-grid" id="ideasArchiveGrid">
+      {ideas.map((idea) => {
+        const slug = getIdeaRouteSlug(idea.id);
+        const categorySlug = getIdeaCategorySlug(idea.data.category, lang, categoryDefinitions);
+        return (
+          <div
+            class="idea-filter-item"
+            data-category={idea.data.category}
+            data-idea-slug={idea.data.ideaSlug}
+            data-topic={idea.data.topic ?? ''}
+            data-filters={JSON.stringify(idea.data.filters)}
+            data-search-text={`${idea.data.title} ${idea.data.summary} ${idea.data.category} ${idea.data.topic ?? ''} ${idea.data.filters.join(' ')} ${idea.data.tags.join(' ')}`.toLocaleLowerCase(lang)}
+          >
+            <IdeaCard
+              ideaSlug={idea.data.ideaSlug}
+              lang={lang}
+              category={idea.data.category}
+              title={idea.data.title}
+              summary={idea.data.summary}
+              href={`/${lang}/ideas/${encodeURIComponent(categorySlug)}/${slug}/`}
+              cover={idea.data.cover}
+              icon={idea.data.icon}
+              tags={idea.data.tags}
+            />
+          </div>
+        );
+      })}
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .ideas-page {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+
+  .page-head {
+    margin: 24px 0 24px;
+  }
+
+  .page-head h1 {
+    margin: 0 0 8px;
+    font-family: var(--font-heading);
+    font-size: clamp(1.7rem, 3vw, 2.3rem);
+  }
+
+  .page-head p {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  .category-bar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+
+  .cat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 15px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
+    text-decoration: none;
+  }
+
+  .cat-pill:hover,
+  .cat-pill.active {
+    background: var(--surface2);
+    border-color: var(--primary);
+    color: var(--primary2);
+  }
+
+  .topic-filter-bar {
+    display: flex;
+    flex-wrap: nowrap;
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 100%;
+    gap: 8px;
+  }
+
+  .topic-filter-shell {
+    position: relative;
+    margin-bottom: 18px;
+  }
+
+  .topic-filter-shell[hidden] {
+    display: none;
+  }
+
+  .topic-filter-viewport {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-inline: contain;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+  }
+
+  .topic-filter-viewport::-webkit-scrollbar {
+    display: none;
+  }
+
+  .topic-filter-shell.has-overflow .topic-filter-bar {
+    padding-inline: 64px;
+  }
+
+  .filter-scroll-arrow {
+    display: none;
+  }
+
+  .topic-filter-shell.has-overflow .filter-scroll-arrow {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    bottom: 0;
+    display: grid;
+    width: 34px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: var(--surface);
+    color: var(--primary2);
+    cursor: pointer;
+  }
+
+  .filter-scroll-arrow[data-scroll-edge='start'] {
+    inset-inline-start: 0;
+  }
+
+  .filter-scroll-arrow[data-scroll-edge='end'] {
+    inset-inline-end: 0;
+  }
+
+  .filter-scroll-arrow span {
+    width: 8px;
+    height: 8px;
+    border-top: 2px solid currentColor;
+    border-right: 2px solid currentColor;
+    transform: rotate(45deg);
+  }
+
+  .filter-scroll-arrow[data-scroll-edge='start'] span {
+    transform: rotate(-135deg);
+  }
+
+  html[dir='rtl'] .filter-scroll-arrow[data-scroll-edge='start'] span {
+    transform: rotate(45deg);
+  }
+
+  html[dir='rtl'] .filter-scroll-arrow[data-scroll-edge='end'] span {
+    transform: rotate(-135deg);
+  }
+
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    margin-bottom: 24px;
+  }
+
+  .filter-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .filter-chip {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .filter-chip.active {
+    background: var(--primary2);
+    border-color: var(--primary2);
+    color: #fff;
+  }
+
+  .filter-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 240px;
+    max-width: 380px;
+  }
+
+  .filter-search input {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 0.85rem;
+  }
+
+  .ideas-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+
+  @media (max-width: 900px) {
+    .ideas-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 600px) {
+    .ideas-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    var selectedCategory = 'all';
+    var selectedTopic = '';
+    var onlyNewest = false;
+    var searchTerm = '';
+    var lang = document.documentElement.lang;
+
+    var params = new URLSearchParams(window.location.search);
+    var requestedCategory = params.get('category') || '';
+    var initialQ = params.get('q') || '';
+    var searchInput = document.getElementById('ideasSearchInput');
+    var topicFilterShell = document.querySelector('.topic-filter-shell');
+    var topicFilterViewport = document.querySelector('[data-filter-viewport]');
+    var categoryButtons = Array.from(document.querySelectorAll('.cat-pill'));
+    var topicButtons = Array.from(document.querySelectorAll('.topic-filter-option'));
+
+    function updateFilterScrollState() {
+      if (!topicFilterShell || !topicFilterViewport) return;
+      topicFilterShell.classList.toggle(
+        'has-overflow',
+        topicFilterViewport.scrollWidth > topicFilterViewport.clientWidth + 1
+      );
+    }
+
+    function centerFilter(button) {
+      button.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+
+    document.querySelectorAll('.filter-scroll-arrow').forEach(function (button) {
+      button.addEventListener('click', function () {
+        if (!topicFilterViewport) return;
+        var visibleButtons = topicButtons.filter(function (filterButton) {
+          return !filterButton.hidden;
+        });
+        if (!visibleButtons.length) return;
+
+        var edge = button.getAttribute('data-scroll-edge');
+        var target = edge === 'start' ? visibleButtons[0] : visibleButtons[visibleButtons.length - 1];
+        target.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: edge });
+      });
+    });
+
+    window.addEventListener('resize', updateFilterScrollState);
+
+    if (categoryButtons.some(function (btn) {
+      return btn.getAttribute('data-category') === requestedCategory;
+    })) {
+      selectedCategory = requestedCategory;
+    }
+
+    categoryButtons.forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-category') === selectedCategory);
+    });
+
+    if (searchInput && initialQ) {
+      searchInput.value = initialQ;
+      searchTerm = initialQ.trim().toLocaleLowerCase(lang);
+    }
+
+    function updateTopicFilters() {
+      var hasVisibleFilters = false;
+
+      topicButtons.forEach(function (btn) {
+        var topic = btn.getAttribute('data-topic-filter') || '';
+        var categories = JSON.parse(btn.getAttribute('data-categories') || '[]');
+        var visible =
+          !topic || (selectedCategory !== 'all' && categories.indexOf(selectedCategory) !== -1);
+        var active = visible && topic === selectedTopic;
+
+        btn.hidden = !visible;
+        if (visible && topic) hasVisibleFilters = true;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+
+      if (topicFilterShell) {
+        topicFilterShell.hidden = selectedCategory === 'all' || !hasVisibleFilters;
+      }
+      updateFilterScrollState();
+    }
+
+    function applyFilters() {
+      var items = Array.from(document.querySelectorAll('.idea-filter-item'));
+
+      items.forEach(function (el, idx) {
+        var cat = el.getAttribute('data-category') || '';
+        var topic = el.getAttribute('data-topic') || '';
+        var filters = JSON.parse(el.getAttribute('data-filters') || '[]');
+        var hay = el.getAttribute('data-search-text') || '';
+
+        var matchCat = selectedCategory === 'all' || cat === selectedCategory;
+        var matchTopic = !selectedTopic || topic === selectedTopic || filters.indexOf(selectedTopic) !== -1;
+        var matchNewest = !onlyNewest || idx < 6;
+        var matchSearch = !searchTerm || hay.indexOf(searchTerm) !== -1;
+
+        el.style.display = matchCat && matchTopic && matchNewest && matchSearch ? '' : 'none';
+      });
+    }
+
+    categoryButtons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        selectedCategory = btn.getAttribute('data-category') || 'all';
+        selectedTopic = '';
+        categoryButtons.forEach(function (categoryButton) {
+          categoryButton.classList.toggle('active', categoryButton === btn);
+        });
+        updateTopicFilters();
+        applyFilters();
+      });
+    });
+
+    topicButtons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        selectedTopic = btn.getAttribute('data-topic-filter') || '';
+        updateTopicFilters();
+        applyFilters();
+        centerFilter(btn);
+      });
+    });
+
+    var newestBtn = document.getElementById('newestFilterBtn');
+    if (newestBtn) {
+      newestBtn.addEventListener('click', function () {
+        onlyNewest = !onlyNewest;
+        newestBtn.classList.toggle('active', onlyNewest);
+        newestBtn.setAttribute('aria-pressed', onlyNewest ? 'true' : 'false');
+        applyFilters();
+      });
+    }
+
+    if (searchInput) {
+      searchInput.addEventListener('input', function (e) {
+        searchTerm = (e.target.value || '').trim().toLocaleLowerCase(lang);
+        applyFilters();
+      });
+    }
+
+    updateTopicFilters();
+    applyFilters();
+  })();
+</script>

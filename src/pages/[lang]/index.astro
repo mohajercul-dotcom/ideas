@@ -1,0 +1,252 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Header from '../../components/Header.astro';
+import Icon from '../../components/Icon.astro';
+import { SUPPORTED_LANGS } from '../../i18n/languages';
+import { getUI } from '../../i18n/ui';
+import { getIdeaCategories } from '../../lib/idea-categories';
+
+export function getStaticPaths() {
+  return SUPPORTED_LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params;
+const ui = getUI(lang);
+const [ideas, categories] = await Promise.all([
+  getCollection('ideas'),
+  getCollection('categories'),
+]);
+const ideaCategories = getIdeaCategories(ideas, lang, categories);
+
+---
+
+<BaseLayout title={ui.navHome} lang={lang} currentPath={`/${lang}/`}>
+  <Header lang={lang} currentPath={`/${lang}/`} />
+
+  <main class="royesh-main" data-page-key={`home:${lang}`} data-content-type="page" data-lang={lang}>
+    <section class="hero-section">
+      <div class="hero-content">
+        <span class="hero-badge">
+          <span class="pulse-dot"></span>
+          <span>{ui.heroBadge}</span>
+        </span>
+
+        <h1 class="hero-title">
+          {ui.heroTitleStart}
+          <span class="hero-highlight">{ui.heroTitleHighlight}</span>
+          {ui.heroTitleEnd}
+        </h1>
+
+        <p class="hero-subtitle">{ui.heroSubtitle}</p>
+
+        <form class="search-form" action={`/${lang}/ideas/`} method="get">
+          <Icon name="search" group="ui" size={18} />
+          <input type="search" name="q" placeholder={ui.searchPlaceholder} aria-label={ui.searchPlaceholder} />
+          <button type="submit">{ui.searchBtn}</button>
+        </form>
+      </div>
+
+      {ideaCategories.length > 0 && (
+        <section class="hero-categories" aria-labelledby="hero-categories-title">
+          <h2 id="hero-categories-title">{ui.categoryCardsTitle}</h2>
+          <nav class="category-cards" aria-label={ui.categoryCardsTitle}>
+            {ideaCategories.map((category) => (
+              <a
+                class="category-card"
+                href={
+                  category.slug
+                    ? `/${lang}/ideas/${encodeURIComponent(category.slug)}/`
+                    : `/${lang}/ideas/?category=${encodeURIComponent(category.title)}`
+                }
+              >
+                <Icon name={category.icon} group="categories" size={34} />
+                <span>{category.title}</span>
+              </a>
+            ))}
+          </nav>
+        </section>
+      )}
+    </section>
+  </main>
+
+</BaseLayout>
+
+<style>
+  .royesh-main {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+
+  .hero-section {
+    padding: 36px 0 24px;
+  }
+
+  .hero-content {
+    max-width: 760px;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--surface2);
+    border: 1px solid var(--line);
+    color: var(--primary2);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--primary);
+  }
+
+  .hero-title {
+    margin: 16px 0 14px;
+    font-family: var(--font-heading);
+    font-size: clamp(2.1rem, 4vw, 3.4rem);
+    line-height: 1.3;
+    color: var(--ink);
+  }
+
+  .hero-highlight {
+    color: var(--primary2);
+  }
+
+  .hero-subtitle {
+    margin: 0 0 24px;
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1.9;
+    max-width: 580px;
+  }
+
+  .search-form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 6px 6px 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+    max-width: 540px;
+  }
+
+  .search-form input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-size: 0.92rem;
+    outline: none;
+  }
+
+  .search-form button {
+    border: 0;
+    border-radius: var(--radius-sm);
+    padding: 10px 18px;
+    background: linear-gradient(120deg, var(--primary), var(--primary2));
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.86rem;
+    cursor: pointer;
+  }
+
+  .hero-categories {
+    margin-top: 20px;
+  }
+
+  .hero-categories h2 {
+    margin: 0 0 12px;
+    font-family: var(--font-heading);
+    font-size: 1.2rem;
+    color: var(--ink);
+  }
+
+  .category-cards {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .category-card {
+    box-sizing: border-box;
+    width: 100%;
+    aspect-ratio: 1;
+    padding: 10px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    color: var(--primary2);
+    text-align: center;
+    text-decoration: none;
+    transition: transform 0.18s, border-color 0.18s, background-color 0.18s;
+  }
+
+  .category-card span {
+    color: var(--ink);
+    font-size: 0.76rem;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .category-card:hover,
+  .category-card:focus-visible {
+    transform: translateY(-3px);
+    border-color: var(--primary);
+    background: var(--surface2);
+  }
+
+  .category-card:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 1200px) {
+    .category-cards {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 900px) {
+    .category-cards {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .category-card {
+      padding: 8px 4px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .category-cards {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .category-card span {
+      font-size: 0.7rem;
+    }
+  }
+
+  @media (max-width: 340px) {
+    .category-card {
+      padding: 6px 3px;
+    }
+  }
+</style>

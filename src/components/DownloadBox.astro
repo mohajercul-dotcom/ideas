@@ -1,0 +1,103 @@
+---
+import Icon from './Icon.astro';
+import { getUI } from '../i18n/ui';
+import { DEFAULT_LANG } from '../i18n/languages';
+
+interface Props {
+  lang?: string;
+  pdfUrl?: string;
+}
+
+const { lang = DEFAULT_LANG, pdfUrl } = Astro.props;
+
+const ui = getUI(lang);
+---
+
+<section class="download-box" aria-label={ui.downloadPdfBtn}>
+  <div class="download-info">
+    <div class="download-heading">
+      <Icon name="download" group="ui" size={22} />
+      <h3>{pdfUrl ? ui.downloadPdfBtn : ui.saveAsPdf}</h3>
+    </div>
+    <p>{pdfUrl ? ui.downloadPdfNote : ui.saveAsPdfNote}</p>
+  </div>
+
+  <div class="download-actions">
+    {pdfUrl ? <a href={pdfUrl} download class="btn-download-pdf">
+      <Icon name="download" group="ui" size={18} />
+      <span>{ui.downloadPdfBtn}</span>
+    </a> : <button type="button" class="btn-download-pdf" id="savePdfBtn">
+      <Icon name="download" group="ui" size={18} />
+      <span>{ui.saveAsPdf}</span>
+    </button>}
+  </div>
+</section>
+
+<style>
+  .download-box {
+    margin-top: 40px;
+    padding: 22px 24px;
+    border-radius: var(--radius-md);
+    background: var(--surface2);
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+
+  .download-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--primary2);
+  }
+
+  .download-heading h3 {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 1.2rem;
+  }
+
+  .download-info p {
+    margin: 6px 0 0;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+
+  .download-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .btn-download-pdf {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 18px;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(120deg, var(--primary), var(--primary2));
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 800;
+    text-decoration: none;
+    transition: transform 0.2s, opacity 0.2s;
+    border: 0;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .btn-download-pdf:hover {
+    transform: translateY(-2px);
+    opacity: 0.95;
+  }
+
+  .btn-download-pdf:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 35%, white); outline-offset: 3px; }
+</style>
+
+{!pdfUrl && <script>
+  document.getElementById('savePdfBtn')?.addEventListener('click', () => window.print());
+</script>}

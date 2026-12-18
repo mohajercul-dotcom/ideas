@@ -1,0 +1,575 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../../../layouts/BaseLayout.astro';
+import Header from '../../../../components/Header.astro';
+import Icon from '../../../../components/Icon.astro';
+import { getUI } from '../../../../i18n/ui';
+
+export async function getStaticPaths() {
+  const [categories, allIdeas] = await Promise.all([
+    getCollection('categories'),
+    getCollection('ideas'),
+  ]);
+
+  return categories.map((category) => {
+    const pathParts = category.id.replace(/\.md$/, '').split('/');
+    const slug = pathParts[pathParts.length - 1] ?? category.id;
+    const ideas = allIdeas
+      .filter(
+        (idea) =>
+          idea.data.lang === category.data.lang &&
+          idea.data.category === category.data.title
+      )
+      .sort((a, b) => b.data.publishDate.getTime() - a.data.publishDate.getTime());
+
+    return {
+      params: { lang: category.data.lang, category: slug },
+      props: { category, ideas },
+    };
+  });
+}
+
+const { category, ideas } = Astro.props;
+const lang = category.data.lang;
+const ui = getUI(lang);
+const categorySlug = category.id.replace(/\.md$/, '').split('/').pop();
+if (!categorySlug) throw new Error(`Category definition "${category.id}" has no route slug.`);
+const filters = new Set(
+  category.data.filters.map((filter) => filter.trim()).filter(Boolean)
+);
+
+for (const idea of ideas) {
+  for (const filter of [idea.data.topic, ...idea.data.filters]) {
+    if (filter?.trim()) filters.add(filter.trim());
+  }
+}
+
+const topicFilters = Array.from(filters).sort((a, b) => a.localeCompare(b, lang));
+const columnSplitIndex = Math.ceil(ideas.length / 2);
+const ideaColumns = [ideas.slice(0, columnSplitIndex), ideas.slice(columnSplitIndex)];
+
+function getIdeaRouteSlug(entryId: string): string {
+  const parts = entryId.replace(/\.md$/, '').split('/');
+  return parts[parts.length - 1] ?? entryId;
+}
+---
+
+<BaseLayout
+  title={category.data.title}
+  description={category.data.description}
+  lang={lang}
+  currentPath={`/${lang}/ideas/${category.id.split('/').pop()?.replace(/\.md$/, '')}/`}
+>
+  <Header lang={lang} currentPath={`/${lang}/ideas/`} />
+
+  <main class="category-page" data-page-key={`category:${lang}:${category.id}`} data-content-type="page" data-lang={lang}>
+    <header class="category-intro">
+      <h1>{category.data.title}</h1>
+      <p>{category.data.description}</p>
+    </header>
+
+    <label class="category-search">
+      <Icon name="search" group="ui" size={18} />
+      <input
+        type="search"
+        id="categorySearchInput"
+        placeholder={ui.searchPlaceholder}
+        aria-label={ui.searchPlaceholder}
+      />
+    </label>
+
+    {topicFilters.length > 0 && (
+      <div class="topic-filter-shell" data-filter-scroller>
+        <button
+          type="button"
+          class="filter-scroll-arrow"
+          data-scroll-edge="start"
+          aria-label={ui.scrollFiltersToStart}
+        >
+          <span aria-hidden="true"></span>
+        </button>
+        <div class="topic-filter-viewport" data-filter-viewport>
+          <nav class="topic-filter-bar" aria-label={category.data.title}>
+            <button
+              type="button"
+              class="filter-chip topic-filter-option active"
+              data-topic-filter=""
+              aria-pressed="true"
+            >
+              {ui.filterAll}
+            </button>
+            {topicFilters.map((filter) => (
+              <button
+                type="button"
+                class="filter-chip topic-filter-option"
+                data-topic-filter={filter}
+                aria-pressed="false"
+              >
+                {filter}
+              </button>
+            ))}
+          </nav>
+        </div>
+        <button
+          type="button"
+          class="filter-scroll-arrow"
+          data-scroll-edge="end"
+          aria-label={ui.scrollFiltersToEnd}
+        >
+          <span aria-hidden="true"></span>
+        </button>
+      </div>
+    )}
+
+    <div class="ideas-columns" id="categoryIdeasGrid">
+      {ideaColumns.map((column, columnIndex) => (
+        <div class="idea-column" data-column={columnIndex}>
+          {column.map((idea) => {
+            const slug = getIdeaRouteSlug(idea.id);
+            const searchText = [
+              idea.data.title,
+              idea.data.summary,
+              idea.data.category,
+              idea.data.topic ?? '',
+              ...idea.data.filters,
+              ...idea.data.tags,
+            ]
+              .join(' ')
+              .toLocaleLowerCase(lang);
+
+            return (
+              <div
+                class="idea-filter-item"
+                data-topic={idea.data.topic ?? ''}
+                data-filters={JSON.stringify(idea.data.filters)}
+                data-search-text={searchText}
+              >
+                <div class="idea-accordion">
+                  <button
+                    type="button"
+                    class="idea-accordion-summary"
+                    aria-expanded="false"
+                    aria-controls={`idea-content-${idea.data.ideaSlug}`}
+                  >
+                    <span>{idea.data.title}</span>
+                    <span class="accordion-indicator" aria-hidden="true"></span>
+                  </button>
+                  <div
+                    class="idea-accordion-content"
+                    id={`idea-content-${idea.data.ideaSlug}`}
+                    aria-hidden="true"
+                    inert
+                  >
+                    <div class="idea-accordion-inner">
+                      <p>{idea.data.summary}</p>
+                      <a
+                        class="idea-more"
+                        href={`/${lang}/ideas/${encodeURIComponent(categorySlug)}/${slug}/`}
+                      >
+                        {ui.readMore}
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+
+    <p class="empty-state" id="categoryEmptyState" hidden={ideas.length > 0}>
+      {ui.noIdeasFound}
+    </p>
+  </main>
+</BaseLayout>
+
+<style>
+  .category-page {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+
+  .category-intro {
+    margin: 24px 0 20px;
+  }
+
+  .category-intro h1 {
+    margin: 0 0 8px;
+    font-family: var(--font-heading);
+    font-size: clamp(1.7rem, 3vw, 2.3rem);
+  }
+
+  .category-intro p {
+    max-width: 760px;
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+
+  .category-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 540px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--muted);
+    box-shadow: var(--shadow);
+  }
+
+  .category-search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--ink);
+    font-size: 0.92rem;
+  }
+
+  .topic-filter-bar {
+    display: flex;
+    flex-wrap: nowrap;
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 100%;
+    gap: 8px;
+  }
+
+  .topic-filter-shell {
+    position: relative;
+    margin: 16px 0 24px;
+  }
+
+  .topic-filter-viewport {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-inline: contain;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+  }
+
+  .topic-filter-viewport::-webkit-scrollbar {
+    display: none;
+  }
+
+  .topic-filter-shell.has-overflow .topic-filter-bar {
+    padding-inline: 64px;
+  }
+
+  .filter-scroll-arrow {
+    display: none;
+  }
+
+  .topic-filter-shell.has-overflow .filter-scroll-arrow {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    bottom: 0;
+    display: grid;
+    width: 34px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: var(--surface);
+    color: var(--primary2);
+    cursor: pointer;
+  }
+
+  .filter-scroll-arrow[data-scroll-edge='start'] {
+    inset-inline-start: 0;
+  }
+
+  .filter-scroll-arrow[data-scroll-edge='end'] {
+    inset-inline-end: 0;
+  }
+
+  .filter-scroll-arrow span {
+    width: 8px;
+    height: 8px;
+    border-top: 2px solid currentColor;
+    border-right: 2px solid currentColor;
+    transform: rotate(45deg);
+  }
+
+  .filter-scroll-arrow[data-scroll-edge='start'] span {
+    transform: rotate(-135deg);
+  }
+
+  html[dir='rtl'] .filter-scroll-arrow[data-scroll-edge='start'] span {
+    transform: rotate(45deg);
+  }
+
+  html[dir='rtl'] .filter-scroll-arrow[data-scroll-edge='end'] span {
+    transform: rotate(-135deg);
+  }
+
+  .filter-chip {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 7px 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .filter-chip.active {
+    border-color: var(--primary2);
+    background: var(--primary2);
+    color: #fff;
+  }
+
+  .ideas-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 20px;
+  }
+
+  .idea-column {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .idea-accordion {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  .idea-accordion-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 16px;
+    padding: 18px 20px;
+    border-bottom: 1px solid transparent;
+    border-top: 0;
+    border-right: 0;
+    border-left: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 800;
+    line-height: 1.6;
+    cursor: pointer;
+    transition: color 280ms ease, border-color 280ms ease;
+  }
+
+  .idea-accordion.is-open .idea-accordion-summary {
+    border-bottom: 1px solid var(--line);
+    color: var(--primary2);
+  }
+
+  .accordion-indicator {
+    flex: 0 0 auto;
+    color: var(--primary2);
+    font-size: 1.25rem;
+    line-height: 1;
+    transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .accordion-indicator::before {
+    content: "+";
+  }
+
+  .idea-accordion.is-open .accordion-indicator {
+    transform: rotate(180deg);
+  }
+
+  .idea-accordion.is-open .accordion-indicator::before {
+    content: "−";
+  }
+
+  .idea-accordion-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    padding: 0 20px;
+    transition:
+      grid-template-rows 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      padding-block 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .idea-accordion.is-open .idea-accordion-content {
+    grid-template-rows: 1fr;
+    padding-block: 16px 20px;
+  }
+
+  .idea-accordion-inner {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .idea-accordion-content p {
+    margin: 0 0 16px;
+    color: var(--muted);
+    line-height: 1.9;
+  }
+
+  .idea-more {
+    align-self: flex-end;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 88px;
+    padding: 8px 16px;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(120deg, var(--primary), var(--primary2));
+    color: #fff;
+    font-size: 0.86rem;
+    font-weight: 800;
+    text-decoration: none;
+  }
+
+  .idea-more:hover {
+    opacity: 0.9;
+  }
+
+  .empty-state {
+    margin: 24px 0;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  @media (max-width: 600px) {
+    .ideas-columns {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .idea-accordion-summary,
+    .accordion-indicator,
+    .idea-accordion-content {
+      transition: none;
+    }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    var accordionButtons = Array.from(document.querySelectorAll('.idea-accordion-summary'));
+    var searchInput = document.getElementById('categorySearchInput');
+    var filterButtons = Array.from(document.querySelectorAll('.topic-filter-option'));
+    var items = Array.from(document.querySelectorAll('.idea-filter-item'));
+    var columns = Array.from(document.querySelectorAll('.idea-column'));
+    var emptyState = document.getElementById('categoryEmptyState');
+    var filterShell = document.querySelector('.topic-filter-shell');
+    var filterViewport = document.querySelector('[data-filter-viewport]');
+    var selectedFilter = '';
+    var searchTerm = '';
+    var lang = document.documentElement.lang;
+
+    function setAccordionState(button, isOpen) {
+      var accordion = button.closest('.idea-accordion');
+      var content = accordion.querySelector('.idea-accordion-content');
+      accordion.classList.toggle('is-open', isOpen);
+      button.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      content.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+      content.inert = !isOpen;
+    }
+
+    accordionButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        var shouldOpen = button.getAttribute('aria-expanded') !== 'true';
+        accordionButtons.forEach(function (accordionButton) {
+          setAccordionState(accordionButton, false);
+        });
+        if (shouldOpen) setAccordionState(button, true);
+      });
+    });
+
+    function updateFilterScrollState() {
+      if (!filterShell || !filterViewport) return;
+      filterShell.classList.toggle(
+        'has-overflow',
+        filterViewport.scrollWidth > filterViewport.clientWidth + 1
+      );
+    }
+
+    function centerFilter(button) {
+      button.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+
+    document.querySelectorAll('.filter-scroll-arrow').forEach(function (button) {
+      button.addEventListener('click', function () {
+        if (!filterViewport || !filterButtons.length) return;
+        var edge = button.getAttribute('data-scroll-edge');
+        var target = edge === 'start' ? filterButtons[0] : filterButtons[filterButtons.length - 1];
+        target.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: edge });
+      });
+    });
+
+    window.addEventListener('resize', updateFilterScrollState);
+
+    function applyFilters() {
+      var visibleCount = 0;
+      var visibleItems = [];
+
+      items.forEach(function (item) {
+        var topic = item.getAttribute('data-topic') || '';
+        var filters = JSON.parse(item.getAttribute('data-filters') || '[]');
+        var searchText = item.getAttribute('data-search-text') || '';
+        var matchesFilter =
+          !selectedFilter || topic === selectedFilter || filters.indexOf(selectedFilter) !== -1;
+        var matchesSearch = !searchTerm || searchText.indexOf(searchTerm) !== -1;
+        var visible = matchesFilter && matchesSearch;
+
+        item.hidden = !visible;
+        if (visible) {
+          visibleCount += 1;
+          visibleItems.push(item);
+        }
+      });
+
+      if (columns.length === 2) {
+        var firstColumnCount = Math.ceil(visibleItems.length / 2);
+        visibleItems.forEach(function (item, index) {
+          var column = index < firstColumnCount ? columns[0] : columns[1];
+          column.appendChild(item);
+        });
+      }
+
+      if (emptyState) emptyState.hidden = visibleCount > 0;
+    }
+
+    filterButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        selectedFilter = button.getAttribute('data-topic-filter') || '';
+        filterButtons.forEach(function (filterButton) {
+          var active = filterButton === button;
+          filterButton.classList.toggle('active', active);
+          filterButton.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        centerFilter(button);
+        applyFilters();
+      });
+    });
+
+    if (searchInput) {
+      searchInput.addEventListener('input', function (event) {
+        searchTerm = (event.target.value || '').trim().toLocaleLowerCase(lang);
+        applyFilters();
+      });
+    }
+
+    applyFilters();
+    updateFilterScrollState();
+  })();
+</script>

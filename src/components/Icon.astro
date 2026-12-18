@@ -1,0 +1,45 @@
+---
+import { getLocalSvg, type IconGroup } from '../lib/icons';
+
+interface Props {
+  name: string;
+  group?: IconGroup;
+  size?: number | string;
+  className?: string;
+}
+
+const {
+  name,
+  group = 'ui',
+  size = 20,
+  className = '',
+} = Astro.props;
+
+const svgMarkup = getLocalSvg(group, name);
+const pixelSize = typeof size === 'number' ? `${size}px` : size;
+---
+
+{svgMarkup ? (
+  <span
+    class={`royesh-icon ${className}`}
+    style={`width:${pixelSize};height:${pixelSize};display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;`}
+    aria-hidden="true"
+    set:html={svgMarkup}
+  />
+) : (
+  <span
+    class={`royesh-icon royesh-icon--missing ${className}`}
+    style={`width:${pixelSize};height:${pixelSize};display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;`}
+    aria-hidden="true"
+  >
+    •
+  </span>
+)}
+
+<style>
+  .royesh-icon :global(svg) {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+</style>

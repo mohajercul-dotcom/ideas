@@ -1,0 +1,89 @@
+/* استایل متن‌های Markdown */
+.royesh-prose {
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: clamp(1rem, 0.4vw + 0.95rem, 1.125rem);
+  line-height: 1.8;
+  word-wrap: break-word;
+}
+
+.royesh-prose > :first-child {
+  margin-top: 0;
+}
+
+/* سرتیترهای داخلی با فونت و رنگ متمایز از بدنه */
+.royesh-prose h2 {
+  font-family: var(--font-heading);
+  color: var(--primary2);
+  font-size: clamp(1.45rem, 1.4vw + 1.15rem, 1.95rem);
+  line-height: 1.45;
+  margin: 2.4rem 0 1rem;
+  padding-bottom: 0.45rem;
+}
+
+.royesh-prose h3 {
+  font-family: var(--font-heading);
+  color: var(--soil);
+  font-size: clamp(1.2rem, 1vw + 1rem, 1.5rem);
+  line-height: 1.5;
+  margin: 1.9rem 0 0.75rem;
+}
+
+.royesh-prose h4 {
+  font-family: var(--font-body);
+  font-weight: 800;
+  color: var(--primary);
+  font-size: 1.12rem;
+  margin: 1.5rem 0 0.5rem;
+}
+
+.royesh-prose p {
+  margin: 0 0 0.5rem;
+}
+
+.royesh-prose strong {
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.royesh-prose a {
+  color: var(--primary2);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.royesh-prose a:hover {
+  color: var(--soil);
+}
+
+/* نقل‌قول با علامت > در Markdown */
+.royesh-prose blockquote {
+  margin: 1.75rem 0;
+  padding: 1.1rem 1.4rem;
+  background: var(--surface2);
+  border-inline-start: 4px solid var(--primary);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-style: normal;
+}
+
+.royesh-prose blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.royesh-prose ul,
+.royesh-prose ol {
+  margin: 0 0 1.35rem;
+  padding-inline-start: 1.5rem;
+}
+
+.royesh-prose li {
+  margin-bottom: 0.55rem;
+}
+
+.royesh-prose hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 2.2rem 0;
+}

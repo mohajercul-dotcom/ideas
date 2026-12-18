@@ -1,0 +1,66 @@
+---
+import { getCollection } from 'astro:content';
+import { getLangConfig, DEFAULT_LANG } from '../i18n/languages';
+import { getUI } from '../i18n/ui';
+import SubmitModal from '../components/SubmitModal.astro';
+import LangModal from '../components/LangModal.astro';
+import '../styles/tokens.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  lang?: string;
+  mainSiteUrl?: string;
+}
+
+const {
+  title,
+  description,
+  lang = DEFAULT_LANG,
+  mainSiteUrl = '/',
+} = Astro.props;
+
+const langConfig = getLangConfig(lang);
+const ui = getUI(langConfig.code);
+const metaDescription = description ?? ui.heroSubtitle;
+const categoryOptions = (await getCollection(
+  'categories',
+  (entry) => entry.data.lang === langConfig.code
+)).sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title, langConfig.code));
+---
+
+<!DOCTYPE html>
+<html lang={langConfig.code} dir={langConfig.dir} data-main-site={mainSiteUrl}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={metaDescription} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title} | {ui.siteName}</title>
+
+    <script is:inline>
+      (function () {
+        try {
+          var savedTheme = localStorage.getItem('royesh_theme');
+          if (savedTheme === 'dark') {
+            document.documentElement.classList.add('dark');
+          }
+          var currentLang = document.documentElement.getAttribute('lang');
+          if (currentLang) {
+            localStorage.setItem('royesh_lang', currentLang);
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <slot />
+    <SubmitModal lang={langConfig.code} categories={categoryOptions} />
+    <LangModal lang={langConfig.code} />
+
+    <script>
+      import { initPageViewTracking } from '../lib/trackers';
+      initPageViewTracking();
+    </script>
+  </body>
+</html>

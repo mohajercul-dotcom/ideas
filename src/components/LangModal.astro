@@ -1,0 +1,270 @@
+---
+import Icon from './Icon.astro';
+import { LANGUAGES, DEFAULT_LANG } from '../i18n/languages';
+import { getUI } from '../i18n/ui';
+
+interface Props {
+  lang?: string;
+}
+
+const { lang = DEFAULT_LANG } = Astro.props;
+const ui = getUI(lang);
+const langList = Object.values(LANGUAGES);
+---
+
+<div class="royesh-modal-backdrop" id="langSelectModal" aria-hidden="true">
+  <div class="royesh-modal royesh-lang-modal" role="dialog" aria-modal="true" aria-labelledby="langModalHeading">
+    <div class="modal-header">
+      <div class="lang-title-box">
+        <Icon name="globe" group="ui" size={20} />
+        <h2 id="langModalHeading">{ui.selectLangLabel}</h2>
+      </div>
+      <button
+        type="button"
+        class="close-modal-btn"
+        id="closeLangModalBtn"
+        aria-label={ui.closeLabel}
+      ></button>
+    </div>
+
+    <div class="lang-grid" role="listbox" aria-label={ui.selectLangLabel}>
+      {langList.map((item) => {
+        const isCurrent = item.code === lang;
+        return (
+          <button
+            type="button"
+            role="option"
+            aria-selected={isCurrent ? 'true' : 'false'}
+            class={`lang-option-card ${isCurrent ? 'is-current' : ''}`}
+            data-lang-switch={item.code}
+            dir={item.dir}
+          >
+            <span class="option-native">{item.nativeName}</span>
+            <span class="option-code">{item.code.toUpperCase()}</span>
+          </button>
+        );
+      })}
+    </div>
+  </div>
+</div>
+
+<style>
+  .royesh-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: var(--overlay);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 1250;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .royesh-modal-backdrop.open {
+    display: flex;
+  }
+
+  .royesh-modal {
+    width: 100%;
+    max-width: 480px;
+    max-height: 85vh;
+    overflow-y: auto;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    box-shadow: var(--shadow);
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .lang-title-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--primary2);
+  }
+
+  .modal-header h2 {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 1.35rem;
+    color: var(--primary2);
+  }
+
+  .close-modal-btn {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line);
+    background: var(--surface2);
+    color: var(--ink);
+    display: inline-grid;
+    place-items: center;
+    cursor: pointer;
+  }
+
+  .close-modal-btn::before,
+  .close-modal-btn::after {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+
+  .close-modal-btn::after {
+    transform: rotate(90deg);
+  }
+
+  .lang-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .lang-option-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color 0.18s, background-color 0.18s, transform 0.18s;
+  }
+
+  .lang-option-card[dir='ltr'] .option-native {
+    font-family: 'RoyeshLtrBody', sans-serif;
+  }
+
+  .lang-option-card[dir='rtl'] .option-native {
+    font-family: 'RoyeshRtlBody', sans-serif;
+  }
+
+  .lang-option-card:hover {
+    border-color: var(--primary);
+    background: var(--surface2);
+    transform: translateY(-1px);
+  }
+
+  .lang-option-card.is-current {
+    background: linear-gradient(120deg, var(--primary), var(--primary2));
+    border-color: transparent;
+    color: #fff;
+  }
+
+  .option-code {
+    font-size: 0.7rem;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--surface2);
+    color: var(--primary2);
+    flex-shrink: 0;
+  }
+
+  .lang-option-card.is-current .option-code {
+    background: rgba(255, 255, 255, 0.22);
+    color: #fff;
+  }
+
+  @media (max-width: 480px) {
+    .lang-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .royesh-modal {
+      padding: 18px;
+    }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    var backdrop = document.getElementById('langSelectModal');
+    var openBtn = document.getElementById('openLangModalBtn');
+    var closeBtn = document.getElementById('closeLangModalBtn');
+
+    function openLangModal() {
+      if (!backdrop) return;
+      backdrop.classList.add('open');
+      backdrop.setAttribute('aria-hidden', 'false');
+      if (openBtn) openBtn.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeLangModal() {
+      if (!backdrop) return;
+      backdrop.classList.remove('open');
+      backdrop.setAttribute('aria-hidden', 'true');
+      if (openBtn) {
+        openBtn.setAttribute('aria-expanded', 'false');
+        openBtn.focus();
+      }
+    }
+
+    if (openBtn) {
+      openBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        openLangModal();
+      });
+    }
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeLangModal();
+      });
+    }
+
+    if (backdrop) {
+      backdrop.addEventListener('click', function (e) {
+        if (e.target === backdrop) {
+          closeLangModal();
+        }
+      });
+
+      backdrop.querySelectorAll('[data-lang-switch]').forEach(function (option) {
+        option.addEventListener('click', function () {
+          var targetLang = option.getAttribute('data-lang-switch');
+          if (!targetLang) return;
+          try {
+            localStorage.setItem('royesh_lang', targetLang);
+          } catch (err) {}
+          var parts = window.location.pathname.split('/').filter(Boolean);
+          if (parts.length > 0) {
+            parts[0] = targetLang;
+            window.location.pathname = '/' + parts.join('/') + '/';
+          } else {
+            window.location.pathname = '/' + targetLang + '/';
+          }
+        });
+      });
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closeLangModal();
+      }
+    });
+  })();
+</script>

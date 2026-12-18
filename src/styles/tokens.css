@@ -1,0 +1,133 @@
+/* فونت‌های محلی RTL */
+@font-face {
+  font-family: 'RoyeshRtlBody';
+  src: url('/fonts/rtl/Vazirmatn-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'RoyeshRtlBody';
+  src: url('/fonts/rtl/Vazirmatn-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'RoyeshRtlBody';
+  src: url('/fonts/rtl/Vazirmatn-Bold.woff2') format('woff2');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'RoyeshRtlBody';
+  src: url('/fonts/rtl/Vazirmatn-Black.woff2') format('woff2');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'RoyeshRtlHeading';
+  src: url('/fonts/rtl/Lalezar-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* فونت‌های محلی LTR */
+@font-face {
+  font-family: 'RoyeshLtrBody';
+  src: url('/fonts/ltr/PlusJakartaSans-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'RoyeshLtrBody';
+  src: url('/fonts/ltr/plus-jakarta-sans-v12-latin-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'RoyeshLtrHeading';
+  src: url('/fonts/ltr/Fraunces-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --bg: #f6f8f4;
+  --surface: #ffffff;
+  --surface2: #ecf2e7;
+  --ink: #262e23;
+  --muted: #5b6756;
+  --line: #dfe7d9;
+
+  --primary: #6ea82b;
+  --primary2: #548a1c;
+  --soil: #3b2309;
+  --warm: #9e7442;
+  --accent-soft: #dff0cc;
+
+  --shadow: 0 18px 48px rgba(46, 62, 38, 0.07);
+  --nav-bg: rgba(246, 248, 244, 0.88);
+  --overlay: rgba(24, 30, 21, 0.55);
+
+  --font-body: 'RoyeshRtlBody', sans-serif;
+  --font-heading: 'RoyeshRtlHeading', 'RoyeshRtlBody', sans-serif;
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+}
+
+html[dir="ltr"] {
+  --font-body: 'RoyeshLtrBody', sans-serif;
+  --font-heading: 'RoyeshLtrHeading', 'RoyeshLtrBody', sans-serif;
+}
+
+html.dark {
+  --bg: #111510;
+  --surface: #181e16;
+  --surface2: #222a1f;
+  --ink: #eff4ec;
+  --muted: #9aa795;
+  --line: #2d3729;
+
+  --primary: #86c73c;
+  --primary2: #6ea82b;
+  --soil: #c49764;
+  --warm: #c79a63;
+  --accent-soft: #263321;
+
+  --shadow: 0 18px 48px rgba(0, 0, 0, 0.38);
+  --nav-bg: rgba(17, 21, 16, 0.88);
+  --overlay: rgba(8, 10, 8, 0.75);
+}
+
+html,
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  color: var(--ink);
+  background: var(--bg);
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+}

@@ -1,0 +1,397 @@
+---
+import { getUI } from '../i18n/ui';
+import { DEFAULT_LANG } from '../i18n/languages';
+
+interface Props {
+  lang?: string;
+  categories?: Array<{
+    data: {
+      title: string;
+      order: number;
+    };
+  }>;
+}
+
+const { lang = DEFAULT_LANG, categories = [] } = Astro.props;
+const ui = getUI(lang);
+const formEndpoint = import.meta.env.PUBLIC_IDEA_FORM_ENDPOINT as string | undefined;
+const formAccessKey = import.meta.env.PUBLIC_IDEA_FORM_ACCESS_KEY as string | undefined;
+const attachmentCopy: Record<string, { label: string; hint: string; tooLarge: string }> = {
+  fa: { label: 'پیوست فایل (اختیاری)', hint: 'فایل Word، متن، PDF یا تصویر — حداکثر ۱۰ مگابایت', tooLarge: 'حجم فایل باید کمتر از ۱۰ مگابایت باشد.' },
+  ar: { label: 'إرفاق ملف (اختياري)', hint: 'ملف Word أو نص أو PDF أو صورة — بحد أقصى 10 ميغابايت', tooLarge: 'يجب أن يكون حجم الملف أقل من 10 ميغابايت.' },
+  ur: { label: 'فائل منسلک کریں (اختیاری)', hint: 'Word، متن، PDF یا تصویر — زیادہ سے زیادہ 10 MB', tooLarge: 'فائل کا حجم 10 MB سے کم ہونا چاہیے۔' },
+  en: { label: 'Attach a file (optional)', hint: 'Word, text, PDF, or image — up to 10 MB', tooLarge: 'The file must be smaller than 10 MB.' },
+  fr: { label: 'Joindre un fichier (facultatif)', hint: 'Word, texte, PDF ou image — 10 Mo maximum', tooLarge: 'Le fichier doit faire moins de 10 Mo.' },
+  tr: { label: 'Dosya ekle (isteğe bağlı)', hint: 'Word, metin, PDF veya görsel — en fazla 10 MB', tooLarge: 'Dosya 10 MB’tan küçük olmalıdır.' },
+  es: { label: 'Adjuntar archivo (opcional)', hint: 'Word, texto, PDF o imagen — máximo 10 MB', tooLarge: 'El archivo debe pesar menos de 10 MB.' },
+  de: { label: 'Datei anhängen (optional)', hint: 'Word, Text, PDF oder Bild — maximal 10 MB', tooLarge: 'Die Datei muss kleiner als 10 MB sein.' },
+  id: { label: 'Lampirkan file (opsional)', hint: 'Word, teks, PDF, atau gambar — maksimal 10 MB', tooLarge: 'Ukuran file harus kurang dari 10 MB.' },
+  ms: { label: 'Lampirkan fail (pilihan)', hint: 'Word, teks, PDF atau imej — maksimum 10 MB', tooLarge: 'Saiz fail mestilah kurang daripada 10 MB.' },
+  ru: { label: 'Прикрепить файл (необязательно)', hint: 'Word, текст, PDF или изображение — до 10 МБ', tooLarge: 'Размер файла должен быть меньше 10 МБ.' },
+  tg: { label: 'Замима кардани файл (ихтиёрӣ)', hint: 'Word, матн, PDF ё тасвир — то 10 МБ', tooLarge: 'Ҳаҷми файл бояд аз 10 МБ кам бошад.' },
+};
+const currentAttachmentCopy = attachmentCopy[lang] ?? attachmentCopy.en;
+---
+
+<div class="royesh-modal-backdrop" id="submitIdeaModal" aria-hidden="true">
+  <div class="royesh-modal" role="dialog" aria-modal="true" aria-labelledby="submitModalHeading">
+    <div class="modal-header">
+      <h2 id="submitModalHeading">{ui.submitModalTitle}</h2>
+      <button
+        type="button"
+        class="close-modal-btn"
+        id="closeSubmitModalBtn"
+        aria-label={ui.closeLabel}
+      ></button>
+    </div>
+
+    <p class="modal-desc">{ui.submitModalDesc}</p>
+
+    <form
+      id="ideaSubmitForm"
+      data-endpoint={formEndpoint || ''}
+      data-access-key={formAccessKey || ''}
+      data-attachment-too-large={currentAttachmentCopy.tooLarge}
+      data-lang={lang}
+      data-email-subject-prefix={ui.emailSubjectPrefix}
+      data-email-language-label={ui.emailLanguageLabel}
+      data-email-category-label={ui.emailCategoryLabel}
+      data-email-author-label={ui.emailAuthorLabel}
+      data-email-anonymous-label={ui.emailAnonymousLabel}
+      data-email-summary-label={ui.emailSummaryLabel}
+    >
+      <div class="field-group">
+        <label for="ideaTitleInput">{ui.ideaTitleLabel}</label>
+        <input id="ideaTitleInput" name="title" type="text" required />
+      </div>
+
+      <div class="field-row">
+        <div class="field-group">
+          <label for="ideaCategoryInput">{ui.ideaCategoryLabel}</label>
+          <select id="ideaCategoryInput" name="category">
+            {categories.map((category) => (
+              <option value={category.data.title}>{category.data.title}</option>
+            ))}
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label for="ideaAuthorInput">{ui.ideaAuthorLabel}</label>
+          <input id="ideaAuthorInput" name="author" type="text" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="ideaSummaryInput">{ui.ideaSummaryLabel}</label>
+        <textarea id="ideaSummaryInput" name="summary" rows="4" required></textarea>
+      </div>
+
+      <div class="field-group attachment-field">
+        <label for="ideaAttachmentInput">{currentAttachmentCopy.label}</label>
+        <input
+          id="ideaAttachmentInput"
+          name="attachment"
+          type="file"
+          accept=".doc,.docx,.txt,.rtf,.pdf,image/*"
+        />
+        <small>{currentAttachmentCopy.hint}</small>
+      </div>
+
+      <div class="modal-footer-actions">
+        <button type="submit" class="btn-send-idea" id="sendIdeaSubmitBtn">
+          <span>{ui.sendIdeaBtn}</span>
+        </button>
+        <span class="submit-status" id="ideaSubmitStatus" role="status" aria-live="polite"></span>
+      </div>
+    </form>
+  </div>
+</div>
+
+<style>
+  .royesh-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: var(--overlay);
+    backdrop-filter: blur(6px);
+    z-index: 1200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .royesh-modal-backdrop.open {
+    display: flex;
+  }
+
+  .royesh-modal {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 540px;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    box-shadow: var(--shadow);
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .modal-header h2 {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 1.4rem;
+    color: var(--primary2);
+  }
+
+  .close-modal-btn {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line);
+    background: var(--surface2);
+    color: var(--ink);
+    display: inline-grid;
+    place-items: center;
+    cursor: pointer;
+  }
+
+  .close-modal-btn::before,
+  .close-modal-btn::after {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+
+  .close-modal-btn::before {
+    transform: rotate(45deg);
+  }
+
+  .close-modal-btn::after {
+    transform: rotate(-45deg);
+  }
+
+  .modal-desc {
+    margin: 0 0 18px;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+
+  .field-group {
+    min-width: 0;
+    margin-bottom: 14px;
+  }
+
+  .field-group label {
+    display: block;
+    font-size: 0.84rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .field-group input,
+  .field-group select,
+  .field-group textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 0.9rem;
+    outline: none;
+  }
+
+  .field-group input:focus,
+  .field-group select:focus,
+  .field-group textarea:focus {
+    border-color: var(--primary);
+  }
+
+  .field-group textarea {
+    resize: vertical;
+    min-height: 104px;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+
+  .attachment-field small {
+    display: block;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 0.74rem;
+    line-height: 1.6;
+  }
+
+  .royesh-modal {
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+  }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .modal-footer-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  .btn-send-idea {
+    padding: 11px 22px;
+    border-radius: var(--radius-sm);
+    border: 0;
+    background: linear-gradient(120deg, var(--primary), var(--primary2));
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+
+  .submit-status {
+    font-size: 0.82rem;
+    color: var(--primary2);
+    font-weight: 700;
+  }
+
+  @media (max-width: 560px) {
+    .field-row {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    var backdrop = document.getElementById('submitIdeaModal');
+    var openBtn = document.getElementById('openSubmitModalBtn');
+    var closeBtn = document.getElementById('closeSubmitModalBtn');
+    var form = document.getElementById('ideaSubmitForm');
+    var statusEl = document.getElementById('ideaSubmitStatus');
+
+    function openModal() {
+      if (!backdrop) return;
+      backdrop.classList.add('open');
+      backdrop.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeModal() {
+      if (!backdrop) return;
+      backdrop.classList.remove('open');
+      backdrop.setAttribute('aria-hidden', 'true');
+      if (openBtn) openBtn.focus();
+      if (statusEl) statusEl.textContent = '';
+    }
+
+    if (openBtn) openBtn.addEventListener('click', openModal);
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+
+    if (backdrop) {
+      backdrop.addEventListener('click', function (e) {
+        if (e.target === backdrop) closeModal();
+      });
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    if (form) {
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var endpoint = form.getAttribute('data-endpoint') || '';
+        var accessKey = form.getAttribute('data-access-key') || '';
+        var attachmentTooLarge = form.getAttribute('data-attachment-too-large') || 'The file is too large.';
+        var lang = form.getAttribute('data-lang');
+        if (!lang) throw new Error('Idea submission form is missing its locale.');
+        var title = (document.getElementById('ideaTitleInput') || {}).value || '';
+        var categorySelect = document.getElementById('ideaCategoryInput');
+        if (!categorySelect) throw new Error('Idea submission form is missing its category field.');
+        var category = categorySelect.value;
+        var categoryOption = categorySelect.options[categorySelect.selectedIndex];
+        if (!categoryOption) throw new Error('Idea submission form has no selected category.');
+        var categoryLabel = categoryOption.textContent;
+        var author = (document.getElementById('ideaAuthorInput') || {}).value || '';
+        var summary = (document.getElementById('ideaSummaryInput') || {}).value || '';
+        var attachmentInput = document.getElementById('ideaAttachmentInput');
+        var attachment = attachmentInput && attachmentInput.files ? attachmentInput.files[0] : null;
+        if (attachment && attachment.size > 10 * 1024 * 1024) {
+          if (statusEl) statusEl.textContent = attachmentTooLarge;
+          return;
+        }
+        var emailSubjectPrefix = form.getAttribute('data-email-subject-prefix');
+        var emailLanguageLabel = form.getAttribute('data-email-language-label');
+        var emailCategoryLabel = form.getAttribute('data-email-category-label');
+        var emailAuthorLabel = form.getAttribute('data-email-author-label');
+        var emailAnonymousLabel = form.getAttribute('data-email-anonymous-label');
+        var emailSummaryLabel = form.getAttribute('data-email-summary-label');
+        if (
+          !emailSubjectPrefix ||
+          !emailLanguageLabel ||
+          !emailCategoryLabel ||
+          !emailAuthorLabel ||
+          !emailAnonymousLabel ||
+          !emailSummaryLabel
+        ) {
+          throw new Error(`Missing localized email labels for locale "${lang}".`);
+        }
+
+        if (!endpoint) {
+          var subject = encodeURIComponent('[' + emailSubjectPrefix + '] ' + title);
+          var mailBody =
+            emailLanguageLabel + ': ' + lang + '\n' +
+            emailCategoryLabel + ': ' + categoryLabel + '\n' +
+            emailAuthorLabel + ': ' + (author || emailAnonymousLabel) + '\n\n' +
+            emailSummaryLabel + ':\n' + summary;
+          if (attachment) mailBody += '\n\nفایل پیوست: ' + attachment.name;
+          window.location.href = 'mailto:?subject=' + subject + '&body=' + encodeURIComponent(mailBody);
+          return;
+        }
+
+        if (statusEl) statusEl.textContent = '...';
+        try {
+          var payload = new FormData();
+          payload.append('subject', '[' + emailSubjectPrefix + '] ' + title);
+          payload.append('lang', lang);
+          payload.append('category', category);
+          payload.append('author', author || 'ناشناس');
+          payload.append('summary', summary);
+          if (accessKey) payload.append('access_key', accessKey);
+          if (attachment) payload.append('attachment', attachment, attachment.name);
+          var res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { Accept: 'application/json' },
+            body: payload,
+          });
+          if (res.ok) {
+            form.reset();
+            if (statusEl) statusEl.textContent = '✓';
+            setTimeout(closeModal, 900);
+          } else if (statusEl) {
+            statusEl.textContent = '!';
+          }
+        } catch (err) {
+          if (statusEl) statusEl.textContent = '!';
+        }
+      });
+    }
+  })();
+</script>

@@ -1,0 +1,26 @@
+---
+import { DEFAULT_LANG } from '../i18n/languages';
+---
+
+<!DOCTYPE html>
+<html lang={DEFAULT_LANG}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>رویش</title>
+    <script is:inline define:vars={{ DEFAULT_LANG }}>
+      (function () {
+        var target = DEFAULT_LANG;
+        try {
+          var saved = localStorage.getItem('royesh_lang');
+          if (saved) target = saved;
+        } catch (e) {}
+        window.location.replace('/' + target + '/');
+      })();
+    </script>
+    <meta http-equiv="refresh" content={`0;url=/${DEFAULT_LANG}/`} />
+  </head>
+  <body>
+    <p><a href={`/${DEFAULT_LANG}/`}>ورود به رویش</a></p>
+  </body>
+</html>

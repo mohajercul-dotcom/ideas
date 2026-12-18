@@ -43,19 +43,14 @@ export function assertLocaleContentCoverage(
   categories: readonly LocalizedCategoryEntry[],
   ideas: readonly LocalizedIdeaEntry[]
 ): void {
-  const defaultCategorySlugs = new Set(
-    categories
-      .filter((entry) => entry.data.lang === DEFAULT_LANG)
-      .map((entry) => getEntrySlug(entry.id))
-  );
   const defaultIdeaSlugs = new Set(
     ideas
       .filter((entry) => entry.data.lang === DEFAULT_LANG)
       .map((entry) => entry.data.ideaSlug)
   );
 
-  if (!defaultCategorySlugs.size || !defaultIdeaSlugs.size) {
-    throw new Error(`Default locale "${DEFAULT_LANG}" must define categories and ideas.`);
+  if (!defaultIdeaSlugs.size) {
+    throw new Error(`Default locale "${DEFAULT_LANG}" must define ideas.`);
   }
 
   for (const lang of SUPPORTED_LANGS) {
@@ -72,7 +67,8 @@ export function assertLocaleContentCoverage(
       throw new Error(`Duplicate ideaSlug found in locale "${lang}".`);
     }
 
-    assertSameEntries('category', lang, defaultCategorySlugs, categorySlugs);
+    // Categories are allowed to be locale-specific. Adding a new category in
+    // one language must not block the build for every other language.
     assertSameEntries('idea', lang, defaultIdeaSlugs, ideaSlugs);
   }
 }
